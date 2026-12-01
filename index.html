@@ -74,7 +74,7 @@
       font-weight: 700; font-size: 13px; flex-shrink: 0; background: var(--bg-card); border: 1px solid var(--border); color: #60a5fa;
     }
     .bubble { padding: 13px 16px; border-radius: 16px; max-width: 85%; word-wrap: break-word; overflow-x: auto; }
-    .msg.user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
     .msg.ai .bubble { background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
     .bubble p { margin-bottom: 10px; }
     .bubble p:last-child { margin-bottom: 0; }
@@ -127,7 +127,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
       <button type="button" class="new-chat-btn" id="newChatBtn">+ New Chat</button>
-      <input type="text" class="search-chats" id="searchChats" placeholder="🔍 Search chats..." />
+      <input type="text" class="search-chats" id="searchChats" placeholder="Search chats..." />
     </div>
     <div class="chat-list" id="chatList"></div>
     <div class="sidebar-footer">
@@ -153,8 +153,8 @@
       <div class="input-box">
         <textarea id="promptInput" rows="1" placeholder="Kuch bhi likhein aur Send dabayein..."></textarea>
         <div class="input-actions">
-          <button type="button" class="tool-btn" id="searchToggle">🌐 Web Research: OFF</button>
-          <button type="button" class="send-btn" id="sendBtn">Send ➤</button>
+          <button type="button" class="tool-btn" id="searchToggle">Web Research: OFF</button>
+          <button type="button" class="send-btn" id="sendBtn">Send</button>
         </div>
       </div>
     </div>
@@ -166,10 +166,6 @@
     let currentChatId = null;
     let useWebSearch = false;
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
-    }
-
     function saveChats() {
       localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(chats));
       renderSidebar();
@@ -177,19 +173,11 @@
 
     function createNewChat() {
       const id = Date.now().toString();
-      chats.unshift({ id, title: "New Chat", messages: [] });
+      chats.unshift({ id: id, title: "New Chat", messages: [] });
       currentChatId = id;
       saveChats();
       renderMessages();
       document.getElementById("sidebar").classList.remove("open");
-    }
-
-    function deleteChat(e, id) {
-      e.stopPropagation();
-      chats = chats.filter(c => c.id !== id);
-      if (currentChatId === id) currentChatId = chats[0]?.id || null;
-      saveChats();
-      renderMessages();
     }
 
     function renderSidebar() {
@@ -202,16 +190,32 @@
         .forEach(chat => {
           const div = document.createElement("div");
           div.className = "chat-item" + (chat.id === currentChatId ? " active" : "");
+
+          const titleSpan = document.createElement("span");
+          titleSpan.className = "chat-title";
+          titleSpan.textContent = chat.title;
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "del-btn";
+          delBtn.textContent = "X";
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            chats = chats.filter(c => c.id !== chat.id);
+            if (currentChatId === chat.id) currentChatId = chats[0] ? chats[0].id : null;
+            saveChats();
+            renderMessages();
+          };
+
           div.onclick = () => {
             currentChatId = chat.id;
             renderSidebar();
             renderMessages();
             document.getElementById("sidebar").classList.remove("open");
           };
-          div.innerHTML = `
-            <span class="chat-title">${escapeHtml(chat.title)}</span>
-            <button type="button" class="del-btn" onclick="deleteChat(event, '${chat.id}')">🗑</button>
-          `;
+
+          div.appendChild(titleSpan);
+          div.appendChild(delBtn);
           list.appendChild(div);
         });
     }
@@ -234,11 +238,27 @@
       chat.messages.forEach(m => {
         const div = document.createElement("div");
         div.className = "msg " + (m.role === "user" ? "user" : "ai");
+
         if (m.role === "user") {
-          div.innerHTML = `<div class="bubble">${escapeHtml(m.content).replace(/\n/g, "<br>")}</div>`;
+          const bubble = document.createElement("div");
+          bubble.className = "bubble";
+          bubble.textContent = m.content;
+          div.appendChild(bubble);
         } else {
-          const html = typeof marked !== "undefined" ? marked.parse(m.content) : escapeHtml(m.content).replace(/\n/g, "<br>");
-          div.innerHTML = `<div class="avatar">AI</div><div class="bubble">${html}</div>`;
+          const avatar = document.createElement("div");
+          avatar.className = "avatar";
+          avatar.textContent = "AI";
+
+          const bubble = document.createElement("div");
+          bubble.className = "bubble";
+          if (typeof marked !== "undefined") {
+            bubble.innerHTML = marked.parse(m.content);
+          } else {
+            bubble.textContent = m.content;
+          }
+
+          div.appendChild(avatar);
+          div.appendChild(bubble);
         }
         box.appendChild(div);
       });
@@ -247,8 +267,8 @@
 
     async function callHuggingFaceAPI(message, historyJson, useSearch) {
       const endpoints = [
-        `${SPACE_URL}/gradio_api/call/chat_api`,
-        `${SPACE_URL}/call/chat_api`
+        SPACE_URL + "/gradio_api/call/chat_api",
+        SPACE_URL + "/call/chat_api"
       ];
 
       let lastErr = "Hugging Face Space se connection nahi ban saka.";
@@ -262,18 +282,18 @@
           });
 
           if (!postResp.ok) {
-            lastErr = `HTTP ${postResp.status}`;
+            lastErr = "HTTP Error: " + postResp.status;
             continue;
           }
 
-          const { event_id } = await postResp.json();
-          const resultResp = await fetch(`${base}/${event_id}`);
+          const jsonRes = await postResp.json();
+          const resultResp = await fetch(base + "/" + jsonRes.event_id);
           const rawText = await resultResp.text();
 
           const lines = rawText.split("\n");
           for (let i = 0; i < lines.length; i++) {
             if (lines[i].startsWith("event: error")) {
-              throw new Error("Hugging Face GPU sleep wake-up ya error. 15 second baad dubara Send dabayein.");
+              throw new Error("Hugging Face GPU wake-up delay ya error. 15 second baad dubara Send dabayein.");
             }
             if (lines[i].startsWith("data: ")) {
               const parsed = JSON.parse(lines[i].slice(6));
@@ -333,10 +353,16 @@
         saveChats();
         renderMessages();
       } catch (err) {
-        loadingDiv.innerHTML = `
-          <div class="avatar">AI</div>
-          <div class="bubble" style="color:#f87171;"><strong>Error:</strong> ${escapeHtml(err.message)}</div>
-        `;
+        loadingDiv.innerHTML = "";
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.textContent = "AI";
+        const errBubble = document.createElement("div");
+        errBubble.className = "bubble";
+        errBubble.style.color = "#f87171";
+        errBubble.textContent = "Error: " + err.message;
+        loadingDiv.appendChild(avatar);
+        loadingDiv.appendChild(errBubble);
       } finally {
         sendBtn.disabled = false;
       }
@@ -349,7 +375,7 @@
     document.getElementById("searchToggle").onclick = () => {
       useWebSearch = !useWebSearch;
       const btn = document.getElementById("searchToggle");
-      btn.textContent = useWebSearch ? "🌐 Web Research: ON" : "🌐 Web Research: OFF";
+      btn.textContent = useWebSearch ? "Web Research: ON" : "Web Research: OFF";
       btn.classList.toggle("active", useWebSearch);
     };
     document.getElementById("clearAllBtn").onclick = () => {
