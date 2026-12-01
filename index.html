@@ -5,20 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hussain AI — Pro</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>
+    if (window.location.protocol.startsWith("http")) {
+      const s = document.createElement("script");
+      s.src = "https://js.puter.com/v2/";
+      document.head.appendChild(s);
+    }
+  </script>
   <style>
     :root {
-      --bg-main: #0e1015;
-      --bg-sidebar: #151821;
-      --bg-card: #1c202b;
-      --bg-input: #232836;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --border: #2c3242;
-      --danger: #ef4444;
+      --bg-main: #ffffff;
+      --bg-sidebar: #fafafa;
+      --bg-card: #f5f3ff;
+      --bg-input: #ffffff;
+      --text-main: #0f0f12;
+      --text-muted: #52525b;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --accent-soft: #ede9fe;
+      --border: #e4e4e7;
+      --border-strong: #18181b;
+      --danger: #dc2626;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { background: var(--bg-main); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
 
     /* Sidebar */
@@ -26,89 +36,118 @@
       width: 270px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; transition: transform 0.25s ease; z-index: 40; flex-shrink: 0;
     }
-    .sidebar-top { padding: 14px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .sidebar-top { padding: 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
     .new-chat-btn {
-      width: 100%; padding: 11px; background: var(--accent); color: #fff; border: none;
+      width: 100%; padding: 11px 14px; background: var(--accent); color: #ffffff; border: none;
       border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px;
+      box-shadow: 0 2px 8px rgba(124, 58, 237, 0.25); transition: background 0.15s ease;
     }
     .new-chat-btn:hover { background: var(--accent-hover); }
     .search-chats {
-      width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border);
+      width: 100%; padding: 9px 12px; background: #ffffff; border: 1px solid var(--border);
       border-radius: 8px; color: var(--text-main); font-size: 13px; outline: none;
     }
-    .chat-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 5px; }
+    .search-chats:focus { border-color: var(--accent); }
+    .chat-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
     .chat-item {
       padding: 10px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center;
-      justify-content: space-between; font-size: 13.5px; color: var(--text-muted);
+      justify-content: space-between; font-size: 13.5px; color: var(--text-muted); font-weight: 500;
     }
-    .chat-item:hover, .chat-item.active { background: var(--bg-card); color: var(--text-main); }
+    .chat-item:hover { background: #f4f4f5; color: var(--text-main); }
+    .chat-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
     .chat-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 185px; }
-    .del-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 14px; padding: 2px 6px; }
+    .del-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 13px; font-weight: 700; padding: 2px 6px; opacity: 0.7; }
+    .del-btn:hover { opacity: 1; }
     .sidebar-footer {
-      padding: 12px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted);
-      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 500;
     }
     .clear-all-btn {
-      background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
+      background: #ffffff; border: 1px solid var(--border); color: var(--text-main); padding: 4px 9px;
+      border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
     }
+    .clear-all-btn:hover { border-color: var(--border-strong); }
 
-    /* Main Area */
-    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; }
+    /* Main Workspace */
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; background: var(--bg-main); }
     .topbar {
-      padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: #ffffff;
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; }
     .menu-btn { display: none; background: none; border: none; color: var(--text-main); font-size: 22px; cursor: pointer; }
     .model-badge {
-      background: var(--bg-card); padding: 6px 14px; border-radius: 20px; font-size: 13px;
-      border: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+      background: var(--accent-soft); color: var(--accent); padding: 6px 14px; border-radius: 20px; font-size: 13px;
+      font-weight: 600; border: 1px solid #ddd6fe; display: flex; align-items: center; gap: 8px;
     }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
     /* Messages */
-    .messages { flex: 1; overflow-y: auto; padding: 22px 12%; display: flex; flex-direction: column; gap: 18px; }
-    .msg { display: flex; gap: 12px; line-height: 1.6; font-size: 15px; }
+    .messages { flex: 1; overflow-y: auto; padding: 24px 13%; display: flex; flex-direction: column; gap: 18px; }
+    .msg { display: flex; gap: 12px; line-height: 1.65; font-size: 15px; }
     .msg.user { justify-content: flex-end; }
     .avatar {
       width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 13px; flex-shrink: 0; background: var(--bg-card); border: 1px solid var(--border); color: #60a5fa;
+      font-weight: 700; font-size: 12.5px; flex-shrink: 0; background: #0f0f12; color: #ffffff;
     }
-    .bubble { padding: 13px 16px; border-radius: 16px; max-width: 85%; word-wrap: break-word; overflow-x: auto; }
-    .msg.user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
-    .msg.ai .bubble { background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .bubble { padding: 13px 17px; border-radius: 16px; max-width: 84%; word-wrap: break-word; overflow-x: auto; }
+    .msg.user .bubble {
+      background: var(--accent); color: #ffffff; border-bottom-right-radius: 4px; white-space: pre-wrap;
+      box-shadow: 0 2px 8px rgba(124, 58, 237, 0.18);
+    }
+    .msg.ai .bubble {
+      background: #fafafa; color: var(--text-main); border: 1px solid var(--border); border-bottom-left-radius: 4px;
+    }
     .bubble p { margin-bottom: 10px; }
     .bubble p:last-child { margin-bottom: 0; }
-    .bubble pre { background: #0a0c10; padding: 12px; border-radius: 8px; overflow-x: auto; margin: 8px 0; border: 1px solid #222634; }
+    .bubble ul, .bubble ol { margin-left: 20px; margin-bottom: 10px; }
+    .bubble pre {
+      background: #0f0f12; color: #f4f4f5; padding: 13px; border-radius: 10px; overflow-x: auto; margin: 10px 0;
+    }
     .bubble code { font-family: Consolas, monospace; font-size: 13.5px; }
 
+    .media-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .media-grid img { max-width: 210px; max-height: 210px; border-radius: 10px; object-fit: cover; border: 1px solid rgba(255,255,255,0.3); }
+
     .welcome { text-align: center; margin: auto; max-width: 520px; color: var(--text-muted); }
-    .welcome h1 { color: var(--text-main); font-size: 26px; margin-bottom: 8px; }
+    .welcome h1 { color: var(--text-main); font-size: 28px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.4px; }
+    .welcome span { color: var(--accent); }
 
     /* Input Area */
-    .input-wrap { padding: 12px 12% 18px; background: var(--bg-main); }
-    .input-box {
-      background: var(--bg-input); border: 1px solid var(--border); border-radius: 16px;
-      padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+    .input-wrap { padding: 12px 13% 20px; background: var(--bg-main); }
+    .preview-box {
+      display: none; align-items: center; gap: 10px; background: var(--accent-soft); padding: 8px 12px;
+      border-radius: 10px; margin-bottom: 10px; width: fit-content; border: 1px solid #ddd6fe;
     }
+    .preview-box img { height: 44px; width: 44px; object-fit: cover; border-radius: 6px; }
+    .input-box {
+      background: var(--bg-input); border: 1.5px solid var(--border-strong); border-radius: 16px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 4px 16px rgba(15, 15, 18, 0.05);
+    }
+    .input-box:focus-within { border-color: var(--accent); }
     textarea {
       width: 100%; background: transparent; border: none; color: var(--text-main);
       font-size: 15px; resize: none; outline: none; max-height: 150px; line-height: 1.5;
     }
-    .input-actions { display: flex; align-items: center; justify-content: space-between; }
+    textarea::placeholder { color: #a1a1aa; }
+    .input-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .left-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .tool-btn {
-      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted);
-      padding: 7px 12px; border-radius: 9px; font-size: 12.5px; cursor: pointer;
+      background: #fafafa; border: 1px solid var(--border); color: var(--text-main);
+      padding: 7px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
     }
-    .tool-btn.active { background: rgba(59, 130, 246, 0.2); border-color: var(--accent); color: #60a5fa; font-weight: 600; }
+    .tool-btn:hover { border-color: var(--border-strong); }
+    .tool-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
     .send-btn {
-      background: var(--accent); color: #fff; border: none; padding: 8px 18px;
-      border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px;
+      background: #0f0f12; color: #ffffff; border: none; padding: 8px 20px;
+      border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px; transition: background 0.15s ease;
     }
-    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .send-btn:hover { background: var(--accent); }
+    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .typing { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 13.5px; }
+    .typing { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 13.5px; font-weight: 500; }
     .spinner {
-      width: 15px; height: 15px; border: 2px solid #4b5563; border-top-color: var(--accent);
+      width: 15px; height: 15px; border: 2px solid #e4e4e7; border-top-color: var(--accent);
       border-radius: 50%; animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -131,7 +170,7 @@
     </div>
     <div class="chat-list" id="chatList"></div>
     <div class="sidebar-footer">
-      <span>Qwen2.5-32B Pro</span>
+      <span>Qwen2.5-32B + Vision</span>
       <button type="button" class="clear-all-btn" id="clearAllBtn">Clear All</button>
     </div>
   </aside>
@@ -142,7 +181,7 @@
         <button type="button" class="menu-btn" id="menuBtn">☰</button>
         <div class="model-badge">
           <span class="status-dot"></span>
-          Hussain AI Pro (32B + Web Research)
+          Hussain AI Pro (32B + Vision + Web Research)
         </div>
       </div>
     </div>
@@ -150,10 +189,22 @@
     <div class="messages" id="messages"></div>
 
     <div class="input-wrap">
+      <div class="preview-box" id="previewBox">
+        <img id="previewImg" src="" alt="preview" />
+        <span id="previewName" style="font-size:12.5px; color:#5b21b6; font-weight:600;"></span>
+        <button type="button" id="clearMediaBtn" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:14px;font-weight:bold;">X</button>
+      </div>
+
       <div class="input-box">
-        <textarea id="promptInput" rows="1" placeholder="Kuch bhi likhein aur Send dabayein..."></textarea>
+        <textarea id="promptInput" rows="1" placeholder="Kuch bhi likhein ya Image/Video attach kar ke Send dabayein..."></textarea>
         <div class="input-actions">
-          <button type="button" class="tool-btn" id="searchToggle">Web Research: OFF</button>
+          <div class="left-tools">
+            <label class="tool-btn" style="cursor:pointer;">
+              Image / Video
+              <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
+            </label>
+            <button type="button" class="tool-btn" id="searchToggle">Web Research: OFF</button>
+          </div>
           <button type="button" class="send-btn" id="sendBtn">Send</button>
         </div>
       </div>
@@ -165,10 +216,28 @@
     let chats = JSON.parse(localStorage.getItem("hussain_ai_pro_chats") || "[]");
     let currentChatId = null;
     let useWebSearch = false;
+    let attachedFrames = [];
+    let attachedMediaLabel = "";
 
     function saveChats() {
-      localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(chats));
+      try {
+        localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(chats));
+      } catch (e) {
+        const trimmed = chats.map(c => ({
+          id: c.id,
+          title: c.title,
+          messages: c.messages.map(m => ({ role: m.role, content: m.content }))
+        }));
+        localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(trimmed));
+      }
       renderSidebar();
+    }
+
+    function clearMedia() {
+      attachedFrames = [];
+      attachedMediaLabel = "";
+      document.getElementById("mediaInput").value = "";
+      document.getElementById("previewBox").style.display = "none";
     }
 
     function createNewChat() {
@@ -227,8 +296,8 @@
       if (!chat || chat.messages.length === 0) {
         box.innerHTML = `
           <div class="welcome">
-            <h1>Assalam-o-Alaikum Hussain!</h1>
-            <p>Aapka 32B AI Assistant ready hai. Neeche kuch bhi likh kar Send dabayein.</p>
+            <h1>Assalam-o-Alaikum <span>Hussain</span>!</h1>
+            <p>Aapka 32B AI Assistant ready hai. Text, Web Research, ya Image/Video bhej kar poochein.</p>
           </div>
         `;
         return;
@@ -242,7 +311,21 @@
         if (m.role === "user") {
           const bubble = document.createElement("div");
           bubble.className = "bubble";
-          bubble.textContent = m.content;
+
+          if (m.images && m.images.length > 0) {
+            const grid = document.createElement("div");
+            grid.className = "media-grid";
+            m.images.forEach(src => {
+              const img = document.createElement("img");
+              img.src = src;
+              grid.appendChild(img);
+            });
+            bubble.appendChild(grid);
+          }
+
+          const textSpan = document.createElement("span");
+          textSpan.textContent = m.content;
+          bubble.appendChild(textSpan);
           div.appendChild(bubble);
         } else {
           const avatar = document.createElement("div");
@@ -314,18 +397,25 @@
       const sendBtn = document.getElementById("sendBtn");
       const text = input.value.trim();
 
-      if (!text) return;
+      if (!text && attachedFrames.length === 0) return;
 
       if (!currentChatId) createNewChat();
       const chat = chats.find(c => c.id === currentChatId);
 
       if (chat.messages.length === 0) {
-        chat.title = text.slice(0, 32);
+        chat.title = (text || attachedMediaLabel).slice(0, 32);
       }
 
-      chat.messages.push({ role: "user", content: text });
+      const framesToSend = [...attachedFrames];
+      chat.messages.push({
+        role: "user",
+        content: text || "Is image/video ko dekho aur samjhao",
+        images: framesToSend
+      });
+
       input.value = "";
       input.style.height = "auto";
+      clearMedia();
       saveChats();
       renderMessages();
 
@@ -338,7 +428,7 @@
         <div class="bubble">
           <div class="typing">
             <div class="spinner"></div>
-            <span>${useWebSearch ? "Web research kar raha hoon..." : "Soch raha hoon..."}</span>
+            <span>${framesToSend.length > 0 ? "Image/Video analyze kar raha hoon..." : (useWebSearch ? "Web research kar raha hoon..." : "Soch raha hoon...")}</span>
           </div>
         </div>
       `;
@@ -346,8 +436,21 @@
       box.scrollTop = box.scrollHeight;
 
       try {
-        const historyPayload = chat.messages.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
-        const replyText = await callHuggingFaceAPI(text, JSON.stringify(historyPayload), useWebSearch);
+        let replyText = "";
+
+        if (framesToSend.length > 0) {
+          if (typeof puter === "undefined") {
+            throw new Error("Image/Video Vision ke liye is file ko Netlify par kholein.");
+          }
+          const visionPrompt = (text || "Describe what is happening in this image or video in detail.") +
+            " (Reply naturally in Roman Urdu or the language the user used.)";
+          const resp = await puter.ai.chat(visionPrompt, framesToSend[0]);
+          replyText = typeof resp === "string" ? resp : (resp && resp.message && resp.message.content ? resp.message.content : "Media analyze ho gaya.");
+        } else {
+          const historyPayload = chat.messages.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
+          replyText = await callHuggingFaceAPI(text, JSON.stringify(historyPayload), useWebSearch);
+        }
+
         loadingDiv.remove();
         chat.messages.push({ role: "assistant", content: replyText });
         saveChats();
@@ -359,7 +462,7 @@
         avatar.textContent = "AI";
         const errBubble = document.createElement("div");
         errBubble.className = "bubble";
-        errBubble.style.color = "#f87171";
+        errBubble.style.color = "#dc2626";
         errBubble.textContent = "Error: " + err.message;
         loadingDiv.appendChild(avatar);
         loadingDiv.appendChild(errBubble);
@@ -370,6 +473,7 @@
 
     document.getElementById("sendBtn").onclick = sendMessage;
     document.getElementById("newChatBtn").onclick = createNewChat;
+    document.getElementById("clearMediaBtn").onclick = clearMedia;
     document.getElementById("menuBtn").onclick = () => document.getElementById("sidebar").classList.toggle("open");
     document.getElementById("searchChats").oninput = renderSidebar;
     document.getElementById("searchToggle").onclick = () => {
@@ -384,6 +488,51 @@
       currentChatId = null;
       saveChats();
       renderMessages();
+    };
+
+    document.getElementById("mediaInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      attachedMediaLabel = file.name;
+      attachedFrames = [];
+
+      if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          attachedFrames = [reader.result];
+          document.getElementById("previewImg").src = reader.result;
+          document.getElementById("previewName").textContent = file.name;
+          document.getElementById("previewBox").style.display = "flex";
+        };
+        reader.readAsDataURL(file);
+      } else if (file.type.startsWith("video/")) {
+        const video = document.createElement("video");
+        video.src = URL.createObjectURL(file);
+        video.muted = true;
+        video.onloadedmetadata = async () => {
+          const duration = video.duration || 3;
+          const timePoints = [duration * 0.15, duration * 0.5, duration * 0.85];
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+
+          for (const t of timePoints) {
+            await new Promise((resolve) => {
+              video.currentTime = Math.min(t, duration - 0.1);
+              video.onseeked = () => {
+                canvas.width = Math.min(video.videoWidth, 640);
+                canvas.height = Math.round((canvas.width / video.videoWidth) * video.videoHeight);
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                attachedFrames.push(canvas.toDataURL("image/jpeg", 0.75));
+                resolve();
+              };
+            });
+          }
+
+          document.getElementById("previewImg").src = attachedFrames[0];
+          document.getElementById("previewName").textContent = file.name + " (3 frames)";
+          document.getElementById("previewBox").style.display = "flex";
+        };
+      }
     };
 
     const promptInput = document.getElementById("promptInput");
