@@ -31,6 +31,20 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { background: var(--bg-main); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
 
+    /* Drag & Drop Overlay */
+    .drop-overlay {
+      position: fixed; inset: 0; background: rgba(124, 58, 237, 0.14);
+      border: 3px dashed var(--accent); z-index: 100; display: none;
+      align-items: center; justify-content: center; backdrop-filter: blur(2px);
+      pointer-events: none;
+    }
+    .drop-overlay.show { display: flex; }
+    .drop-box {
+      background: #ffffff; color: var(--text-main); padding: 24px 36px; border-radius: 16px;
+      border: 2px solid var(--accent); font-weight: 700; font-size: 18px;
+      box-shadow: 0 10px 30px rgba(124, 58, 237, 0.2);
+    }
+
     /* Sidebar */
     .sidebar {
       width: 270px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
@@ -100,17 +114,31 @@
     .bubble p { margin-bottom: 10px; }
     .bubble p:last-child { margin-bottom: 0; }
     .bubble ul, .bubble ol { margin-left: 20px; margin-bottom: 10px; }
+
+    /* Code Blocks + Copy Button */
+    .code-wrapper { position: relative; margin: 12px 0; }
+    .copy-code-btn {
+      position: absolute; top: 8px; right: 8px; background: #27272a; color: #ffffff;
+      border: 1px solid #3f3f46; padding: 4px 10px; border-radius: 6px; font-size: 11.5px;
+      font-weight: 600; cursor: pointer; transition: background 0.15s ease; z-index: 5;
+    }
+    .copy-code-btn:hover { background: var(--accent); border-color: var(--accent); }
     .bubble pre {
-      background: #0f0f12; color: #f4f4f5; padding: 13px; border-radius: 10px; overflow-x: auto; margin: 10px 0;
+      background: #0f0f12; color: #f4f4f5; padding: 14px; padding-top: 36px; border-radius: 10px; overflow-x: auto;
     }
     .bubble code { font-family: Consolas, monospace; font-size: 13.5px; }
 
     .media-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
     .media-grid img { max-width: 210px; max-height: 210px; border-radius: 10px; object-fit: cover; border: 1px solid rgba(255,255,255,0.3); }
 
-    .welcome { text-align: center; margin: auto; max-width: 520px; color: var(--text-muted); }
+    .welcome { text-align: center; margin: auto; max-width: 540px; color: var(--text-muted); }
     .welcome h1 { color: var(--text-main); font-size: 28px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.4px; }
     .welcome span { color: var(--accent); }
+    .hint-pills { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+    .hint-pill {
+      background: #fafafa; border: 1px solid var(--border); color: var(--text-muted);
+      padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    }
 
     /* Input Area */
     .input-wrap { padding: 12px 13% 20px; background: var(--bg-main); }
@@ -163,6 +191,10 @@
 </head>
 <body>
 
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-box">Image ya Video yahan drop karein</div>
+  </div>
+
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
       <button type="button" class="new-chat-btn" id="newChatBtn">+ New Chat</button>
@@ -196,7 +228,7 @@
       </div>
 
       <div class="input-box">
-        <textarea id="promptInput" rows="1" placeholder="Kuch bhi likhein ya Image/Video attach kar ke Send dabayein..."></textarea>
+        <textarea id="promptInput" rows="1" placeholder="Kuch likhein, Ctrl+V se image paste karein, ya Image/Video drag & drop karein..."></textarea>
         <div class="input-actions">
           <div class="left-tools">
             <label class="tool-btn" style="cursor:pointer;">
@@ -238,6 +270,50 @@
       attachedMediaLabel = "";
       document.getElementById("mediaInput").value = "";
       document.getElementById("previewBox").style.display = "none";
+    }
+
+    function processMediaFile(file) {
+      if (!file) return;
+      attachedMediaLabel = file.name || "pasted-image.png";
+      attachedFrames = [];
+
+      if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          attachedFrames = [reader.result];
+          document.getElementById("previewImg").src = reader.result;
+          document.getElementById("previewName").textContent = attachedMediaLabel;
+          document.getElementById("previewBox").style.display = "flex";
+        };
+        reader.readAsDataURL(file);
+      } else if (file.type.startsWith("video/")) {
+        const video = document.createElement("video");
+        video.src = URL.createObjectURL(file);
+        video.muted = true;
+        video.onloadedmetadata = async () => {
+          const duration = video.duration || 3;
+          const timePoints = [duration * 0.15, duration * 0.5, duration * 0.85];
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+
+          for (const t of timePoints) {
+            await new Promise((resolve) => {
+              video.currentTime = Math.min(t, duration - 0.1);
+              video.onseeked = () => {
+                canvas.width = Math.min(video.videoWidth, 640);
+                canvas.height = Math.round((canvas.width / video.videoWidth) * video.videoHeight);
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                attachedFrames.push(canvas.toDataURL("image/jpeg", 0.75));
+                resolve();
+              };
+            });
+          }
+
+          document.getElementById("previewImg").src = attachedFrames[0];
+          document.getElementById("previewName").textContent = attachedMediaLabel + " (3 frames)";
+          document.getElementById("previewBox").style.display = "flex";
+        };
+      }
     }
 
     function createNewChat() {
@@ -289,6 +365,30 @@
         });
     }
 
+    function attachCopyButtons(container) {
+      container.querySelectorAll("pre").forEach(pre => {
+        if (pre.parentElement && pre.parentElement.classList.contains("code-wrapper")) return;
+        const wrapper = document.createElement("div");
+        wrapper.className = "code-wrapper";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "copy-code-btn";
+        btn.textContent = "Copy";
+        btn.onclick = () => {
+          const codeEl = pre.querySelector("code");
+          const textToCopy = codeEl ? codeEl.innerText : pre.innerText;
+          navigator.clipboard.writeText(textToCopy);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+        };
+
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(btn);
+        wrapper.appendChild(pre);
+      });
+    }
+
     function renderMessages() {
       const box = document.getElementById("messages");
       const chat = chats.find(c => c.id === currentChatId);
@@ -297,7 +397,12 @@
         box.innerHTML = `
           <div class="welcome">
             <h1>Assalam-o-Alaikum <span>Hussain</span>!</h1>
-            <p>Aapka 32B AI Assistant ready hai. Text, Web Research, ya Image/Video bhej kar poochein.</p>
+            <p>Aapka 32B AI Assistant ready hai. Coding, Web Research, ya Image/Video bhej kar poochein.</p>
+            <div class="hint-pills">
+              <span class="hint-pill">Ctrl + V se Image Paste</span>
+              <span class="hint-pill">Drag & Drop Image / Video</span>
+              <span class="hint-pill">One-Click Code Copy</span>
+            </div>
           </div>
         `;
         return;
@@ -336,6 +441,7 @@
           bubble.className = "bubble";
           if (typeof marked !== "undefined") {
             bubble.innerHTML = marked.parse(m.content);
+            attachCopyButtons(bubble);
           } else {
             bubble.textContent = m.content;
           }
@@ -350,7 +456,9 @@
 
     async function callHuggingFaceAPI(message, historyJson, useSearch) {
       const endpoints = [
+        SPACE_URL + "/gradio_api/call/predict",
         SPACE_URL + "/gradio_api/call/chat_api",
+        SPACE_URL + "/call/predict",
         SPACE_URL + "/call/chat_api"
       ];
 
@@ -471,6 +579,7 @@
       }
     }
 
+    // Button & Input Bindings
     document.getElementById("sendBtn").onclick = sendMessage;
     document.getElementById("newChatBtn").onclick = createNewChat;
     document.getElementById("clearMediaBtn").onclick = clearMedia;
@@ -491,49 +600,56 @@
     };
 
     document.getElementById("mediaInput").onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      attachedMediaLabel = file.name;
-      attachedFrames = [];
-
-      if (file.type.startsWith("image/")) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          attachedFrames = [reader.result];
-          document.getElementById("previewImg").src = reader.result;
-          document.getElementById("previewName").textContent = file.name;
-          document.getElementById("previewBox").style.display = "flex";
-        };
-        reader.readAsDataURL(file);
-      } else if (file.type.startsWith("video/")) {
-        const video = document.createElement("video");
-        video.src = URL.createObjectURL(file);
-        video.muted = true;
-        video.onloadedmetadata = async () => {
-          const duration = video.duration || 3;
-          const timePoints = [duration * 0.15, duration * 0.5, duration * 0.85];
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-
-          for (const t of timePoints) {
-            await new Promise((resolve) => {
-              video.currentTime = Math.min(t, duration - 0.1);
-              video.onseeked = () => {
-                canvas.width = Math.min(video.videoWidth, 640);
-                canvas.height = Math.round((canvas.width / video.videoWidth) * video.videoHeight);
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                attachedFrames.push(canvas.toDataURL("image/jpeg", 0.75));
-                resolve();
-              };
-            });
-          }
-
-          document.getElementById("previewImg").src = attachedFrames[0];
-          document.getElementById("previewName").textContent = file.name + " (3 frames)";
-          document.getElementById("previewBox").style.display = "flex";
-        };
+      if (e.target.files && e.target.files[0]) {
+        processMediaFile(e.target.files[0]);
       }
     };
+
+    // Clipboard Image Paste (Ctrl + V)
+    window.addEventListener("paste", (e) => {
+      const items = (e.clipboardData || e.originalEvent.clipboardData)?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            processMediaFile(file);
+            break;
+          }
+        }
+      }
+    });
+
+    // Drag & Drop Image / Video anywhere on screen
+    let dragCounter = 0;
+    const dropOverlay = document.getElementById("dropOverlay");
+
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragCounter++;
+      dropOverlay.classList.add("show");
+    });
+    window.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+    window.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        dropOverlay.classList.remove("show");
+      }
+    });
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      dropOverlay.classList.remove("show");
+      const files = e.dataTransfer?.files;
+      if (files && files[0]) {
+        processMediaFile(files[0]);
+      }
+    });
 
     const promptInput = document.getElementById("promptInput");
     promptInput.oninput = () => {
