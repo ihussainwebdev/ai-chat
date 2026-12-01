@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hussain AI — Pro Assistant</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://js.puter.com/v2/"></script>
+  <script>
+    // Sirf http/https (Netlify/Localhost) par Puter Vision load karein taake file:/// par error na aaye
+    if (window.location.protocol.startsWith("http")) {
+      const s = document.createElement("script");
+      s.src = "https://js.puter.com/v2/";
+      document.head.appendChild(s);
+    }
+  </script>
   <style>
     :root {
       --bg-main: #0e1015;
@@ -152,20 +159,20 @@
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
-      <button class="new-chat-btn" onclick="createNewChat()">+ New Chat</button>
-      <input type="text" class="search-chats" id="searchChats" placeholder="🔍 Purani chats dhoondein..." oninput="renderSidebar()" />
+      <button type="button" class="new-chat-btn" id="newChatBtn">+ New Chat</button>
+      <input type="text" class="search-chats" id="searchChats" placeholder="🔍 Purani chats dhoondein..." />
     </div>
     <div class="chat-list" id="chatList"></div>
     <div class="sidebar-footer">
-      <span>Qwen2.5-32B + Vision</span>
-      <button class="clear-all-btn" onclick="clearAllChats()">Clear All</button>
+      <span>Qwen2.5-32B Unfiltered</span>
+      <button type="button" class="clear-all-btn" id="clearAllBtn">Clear All</button>
     </div>
   </aside>
 
   <main class="main">
     <div class="topbar">
       <div class="topbar-left">
-        <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+        <button type="button" class="menu-btn" id="menuBtn">☰</button>
         <div class="model-badge">
           <span class="status-dot"></span>
           Hussain AI Pro (32B + Live Research + Vision)
@@ -179,20 +186,20 @@
       <div class="preview-box" id="previewBox">
         <img id="previewImg" src="" alt="preview" />
         <span id="previewName" style="font-size:12.5px; color:#d1d5db;"></span>
-        <button onclick="clearMedia()" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:15px;">✕</button>
+        <button type="button" id="clearMediaBtn" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:15px;">✕</button>
       </div>
 
       <div class="input-box">
-        <textarea id="promptInput" rows="1" placeholder="Roman Urdu, Urdu ya English mein kuch bhi likhein..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <textarea id="promptInput" rows="1" placeholder="Roman Urdu, Urdu ya English mein kuch bhi likhein..."></textarea>
         <div class="input-actions">
           <div class="left-tools">
             <label class="tool-btn" style="cursor:pointer;">
               📎 Image / Video
-              <input type="file" id="mediaInput" accept="image/*,video/*" hidden onchange="handleMediaUpload(event)" />
+              <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
             </label>
-            <button class="tool-btn" id="searchToggle" onclick="toggleSearch()">🌐 Web Research: OFF</button>
+            <button type="button" class="tool-btn" id="searchToggle">🌐 Web Research: OFF</button>
           </div>
-          <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send ➤</button>
+          <button type="button" class="send-btn" id="sendBtn">Send ➤</button>
         </div>
       </div>
     </div>
@@ -206,40 +213,185 @@
     let attachedFrames = [];
     let attachedMediaLabel = "";
 
-    // Direct Gradio HTTP API Call (Zero external library needed)
+    // Gradio 4 & Gradio 5 dono endpoints ko auto-try karne wala function
     async function callHuggingFaceAPI(message, historyJson, useSearch) {
-      const postResp = await fetch(`${SPACE_URL}/gradio_api/call/chat_api`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: [message, historyJson, useSearch] })
-      });
+      const endpoints = [
+        `${SPACE_URL}/gradio_api/call/chat_api`,
+        `${SPACE_URL}/call/chat_api`
+      ];
 
-      if (!postResp.ok) {
-        throw new Error("Server response: " + postResp.status);
-      }
+      let lastErr = "Server unreachable";
 
-      const { event_id } = await postResp.json();
-      const resultResp = await fetch(`${SPACE_URL}/gradio_api/call/chat_api/${event_id}`);
-      const rawText = await resultResp.text();
+      for (const base of endpoints) {
+        try {
+          const postResp = await fetch(base, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data: [message, historyJson, useSearch] })
+          });
 
-      const lines = rawText.split("\n");
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].startsWith("event: error")) {
-          throw new Error("Hugging Face GPU error ya timeout. Dubara try karein.");
-        }
-        if (lines[i].startsWith("data: ")) {
-          const parsed = JSON.parse(lines[i].slice(6));
-          if (Array.isArray(parsed) && parsed[0]) {
-            return parsed[0];
+          if (!postResp.ok) {
+            lastErr = `HTTP ${postResp.status} on ${base}`;
+            continue;
           }
+
+          const { event_id } = await postResp.json();
+          const resultResp = await fetch(`${base}/${event_id}`);
+          const rawText = await resultResp.text();
+
+          const lines = rawText.split("\n");
+          for (let i = 0; i < lines.length; i++) {
+            if (lines[i].startsWith("event: error")) {
+              throw new Error("Hugging Face GPU error ya sleep wake-up delay. 15 sec baad dubara Send dabayein.");
+            }
+            if (lines[i].startsWith("data: ")) {
+              const parsed = JSON.parse(lines[i].slice(6));
+              if (Array.isArray(parsed) && parsed[0] !== undefined) {
+                return parsed[0];
+              }
+            }
+          }
+        } catch (err) {
+          lastErr = err.message;
         }
       }
-      throw new Error("Empty reply from server.");
+      throw new Error(lastErr);
     }
 
-    function autoResize(el) {
-      el.style.height = "auto";
-      el.style.height = Math.min(el.scrollHeight, 150) + "px";
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
+    }
+
+    function saveChats() {
+      try {
+        localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(chats));
+      } catch (e) {
+        const trimmed = chats.map(c => ({
+          ...c,
+          messages: c.messages.map(m => ({ role: m.role, content: m.content }))
+        }));
+        localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(trimmed));
+      }
+      renderSidebar();
+    }
+
+    function createNewChat() {
+      const id = Date.now().toString();
+      chats.unshift({ id, title: "New Chat", messages: [] });
+      currentChatId = id;
+      saveChats();
+      renderMessages();
+      document.getElementById("sidebar").classList.remove("open");
+    }
+
+    function deleteChat(e, id) {
+      e.stopPropagation();
+      chats = chats.filter(c => c.id !== id);
+      if (currentChatId === id) currentChatId = chats[0]?.id || null;
+      saveChats();
+      renderMessages();
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById("chatList");
+      const filter = document.getElementById("searchChats").value.toLowerCase();
+      list.innerHTML = "";
+
+      chats
+        .filter(c => c.title.toLowerCase().includes(filter))
+        .forEach(chat => {
+          const div = document.createElement("div");
+          div.className = "chat-item" + (chat.id === currentChatId ? " active" : "");
+          div.onclick = () => {
+            currentChatId = chat.id;
+            renderSidebar();
+            renderMessages();
+            document.getElementById("sidebar").classList.remove("open");
+          };
+          div.innerHTML = `
+            <span class="chat-title">${escapeHtml(chat.title)}</span>
+            <button type="button" class="del-btn" onclick="deleteChat(event, '${chat.id}')">🗑</button>
+          `;
+          list.appendChild(div);
+        });
+    }
+
+    function formatMarkdownWithCopy(mdText) {
+      if (typeof marked === "undefined") return escapeHtml(mdText).replace(/\n/g, "<br>");
+      const rawHtml = marked.parse(mdText);
+      const temp = document.createElement("div");
+      temp.innerHTML = rawHtml;
+      temp.querySelectorAll("pre").forEach(pre => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "code-wrapper";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "copy-code-btn";
+        btn.textContent = "Copy";
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(btn);
+        wrapper.appendChild(pre);
+      });
+      return temp.innerHTML;
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("messages");
+      const chat = chats.find(c => c.id === currentChatId);
+
+      if (!chat || chat.messages.length === 0) {
+        box.innerHTML = `
+          <div class="welcome">
+            <h1>Assalam-o-Alaikum Hussain!</h1>
+            <p>Aapka apna Unfiltered 32B AI Assistant ready hai. Roman Urdu, English, Coding, Photo/Video analysis ya Live Web Research — kuch bhi poochein.</p>
+            <div class="chips">
+              <div class="chip" data-prompt="Aaj ki taza tareen tech aur AI news kya hain?" data-search="true">🌐 Live Tech Research</div>
+              <div class="chip" data-prompt="Mujhe ek clean responsive login form ka HTML CSS code bana kar do" data-search="false">💻 Coding Help</div>
+              <div class="chip" data-prompt="Bhai aaj kuch acha sa freelancing idea batao" data-search="false">💡 Roman Urdu Chat</div>
+            </div>
+          </div>
+        `;
+        box.querySelectorAll(".chip").forEach(chip => {
+          chip.onclick = () => {
+            if (chip.dataset.search === "true" && !useWebSearch) toggleSearch();
+            document.getElementById("promptInput").value = chip.dataset.prompt;
+            sendMessage();
+          };
+        });
+        return;
+      }
+
+      box.innerHTML = "";
+      chat.messages.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "msg " + (m.role === "user" ? "user" : "ai");
+
+        let mediaHtml = "";
+        if (m.images && m.images.length > 0) {
+          mediaHtml = `<div class="media-grid">${m.images.map(src => `<img src="${src}" />`).join("")}</div>`;
+        }
+
+        if (m.role === "user") {
+          div.innerHTML = `<div class="bubble">${mediaHtml}${escapeHtml(m.content).replace(/\n/g, "<br>")}</div>`;
+        } else {
+          div.innerHTML = `
+            <div class="avatar">AI</div>
+            <div class="bubble">${formatMarkdownWithCopy(m.content)}</div>
+          `;
+        }
+        box.appendChild(div);
+      });
+
+      box.querySelectorAll(".copy-code-btn").forEach(btn => {
+        btn.onclick = () => {
+          const codeEl = btn.nextElementSibling;
+          navigator.clipboard.writeText(codeEl.innerText);
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = "Copy"), 1500);
+        };
+      });
+
+      box.scrollTop = box.scrollHeight;
     }
 
     function toggleSearch() {
@@ -249,13 +401,121 @@
       btn.classList.toggle("active", useWebSearch);
     }
 
-    function quickPrompt(text, searchMode = false) {
-      if (searchMode && !useWebSearch) toggleSearch();
-      document.getElementById("promptInput").value = text;
-      sendMessage();
+    function clearMedia() {
+      attachedFrames = [];
+      attachedMediaLabel = "";
+      document.getElementById("mediaInput").value = "";
+      document.getElementById("previewBox").style.display = "none";
     }
 
-    function handleMediaUpload(e) {
+    async function sendMessage() {
+      const input = document.getElementById("promptInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const text = input.value.trim();
+
+      if (!text && attachedFrames.length === 0) return;
+
+      if (!currentChatId) createNewChat();
+      const chat = chats.find(c => c.id === currentChatId);
+
+      if (chat.messages.length === 0) {
+        chat.title = (text || attachedMediaLabel).slice(0, 32);
+      }
+
+      const framesToSend = [...attachedFrames];
+      chat.messages.push({
+        role: "user",
+        content: text || "Is image/video ko dekho aur samjhao",
+        images: framesToSend
+      });
+
+      input.value = "";
+      input.style.height = "auto";
+      clearMedia();
+      saveChats();
+      renderMessages();
+
+      sendBtn.disabled = true;
+      const box = document.getElementById("messages");
+      const loadingDiv = document.createElement("div");
+      loadingDiv.className = "msg ai";
+      loadingDiv.innerHTML = `
+        <div class="avatar">AI</div>
+        <div class="bubble">
+          <div class="typing">
+            <div class="spinner"></div>
+            <span>${useWebSearch ? "Internet par live research kar raha hoon..." : "Soch raha hoon..."}</span>
+          </div>
+        </div>
+      `;
+      box.appendChild(loadingDiv);
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        let replyText = "";
+
+        if (framesToSend.length > 0) {
+          if (typeof puter === "undefined") {
+            throw new Error("Image/Video Vision ke liye is file ko Netlify par kholein.");
+          }
+          const visionPrompt = (text || "Describe what is happening in this image/video in detail.") +
+            " (Reply naturally in Roman Urdu or the language the user used.)";
+          const resp = await puter.ai.chat(visionPrompt, framesToSend[0]);
+          replyText = typeof resp === "string" ? resp : resp?.message?.content || "Media analyze ho gaya.";
+        } else {
+          const historyPayload = chat.messages.slice(0, -1).map(m => ({
+            role: m.role,
+            content: m.content
+          }));
+          replyText = await callHuggingFaceAPI(text, JSON.stringify(historyPayload), useWebSearch);
+        }
+
+        loadingDiv.remove();
+        chat.messages.push({ role: "assistant", content: replyText });
+        saveChats();
+        renderMessages();
+      } catch (err) {
+        loadingDiv.innerHTML = `
+          <div class="avatar">AI</div>
+          <div class="bubble" style="color:#f87171;">
+            <strong>Error:</strong> ${escapeHtml(err.message)}
+          </div>
+        `;
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    // Event Listeners (Directly bound so nothing can block clicks)
+    document.getElementById("sendBtn").addEventListener("click", sendMessage);
+    document.getElementById("newChatBtn").addEventListener("click", createNewChat);
+    document.getElementById("searchToggle").addEventListener("click", toggleSearch);
+    document.getElementById("clearMediaBtn").addEventListener("click", clearMedia);
+    document.getElementById("menuBtn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.toggle("open");
+    });
+    document.getElementById("searchChats").addEventListener("input", renderSidebar);
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      if (!confirm("Saari purani chats delete kar dein?")) return;
+      chats = [];
+      currentChatId = null;
+      saveChats();
+      renderMessages();
+    });
+
+    const promptInput = document.getElementById("promptInput");
+    promptInput.addEventListener("input", () => {
+      promptInput.style.height = "auto";
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 150) + "px";
+    });
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    document.getElementById("mediaInput").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
       attachedMediaLabel = file.name;
@@ -298,235 +558,7 @@
           document.getElementById("previewBox").style.display = "flex";
         };
       }
-    }
-
-    function clearMedia() {
-      attachedFrames = [];
-      attachedMediaLabel = "";
-      document.getElementById("mediaInput").value = "";
-      document.getElementById("previewBox").style.display = "none";
-    }
-
-    function saveChats() {
-      try {
-        localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(chats));
-      } catch (e) {
-        const trimmed = chats.map(c => ({
-          ...c,
-          messages: c.messages.map(m => ({ role: m.role, content: m.content }))
-        }));
-        localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(trimmed));
-      }
-      renderSidebar();
-    }
-
-    function createNewChat() {
-      const id = Date.now().toString();
-      chats.unshift({ id, title: "New Chat", messages: [] });
-      currentChatId = id;
-      saveChats();
-      renderMessages();
-      document.getElementById("sidebar").classList.remove("open");
-    }
-
-    function deleteChat(e, id) {
-      e.stopPropagation();
-      chats = chats.filter(c => c.id !== id);
-      if (currentChatId === id) currentChatId = chats[0]?.id || null;
-      saveChats();
-      renderMessages();
-    }
-
-    function clearAllChats() {
-      if (!confirm("Saari purani chats delete kar dein?")) return;
-      chats = [];
-      currentChatId = null;
-      saveChats();
-      renderMessages();
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
-    }
-
-    function renderSidebar() {
-      const list = document.getElementById("chatList");
-      const filter = document.getElementById("searchChats").value.toLowerCase();
-      list.innerHTML = "";
-
-      chats
-        .filter(c => c.title.toLowerCase().includes(filter))
-        .forEach(chat => {
-          const div = document.createElement("div");
-          div.className = "chat-item" + (chat.id === currentChatId ? " active" : "");
-          div.onclick = () => {
-            currentChatId = chat.id;
-            renderSidebar();
-            renderMessages();
-            document.getElementById("sidebar").classList.remove("open");
-          };
-          div.innerHTML = `
-            <span class="chat-title">${escapeHtml(chat.title)}</span>
-            <button class="del-btn" onclick="deleteChat(event, '${chat.id}')">🗑</button>
-          `;
-          list.appendChild(div);
-        });
-    }
-
-    function formatMarkdownWithCopy(mdText) {
-      if (typeof marked === "undefined") return escapeHtml(mdText).replace(/\n/g, "<br>");
-      const rawHtml = marked.parse(mdText);
-      const temp = document.createElement("div");
-      temp.innerHTML = rawHtml;
-      temp.querySelectorAll("pre").forEach(pre => {
-        const wrapper = document.createElement("div");
-        wrapper.className = "code-wrapper";
-        const btn = document.createElement("button");
-        btn.className = "copy-code-btn";
-        btn.textContent = "Copy";
-        pre.parentNode.insertBefore(wrapper, pre);
-        wrapper.appendChild(btn);
-        wrapper.appendChild(pre);
-      });
-      return temp.innerHTML;
-    }
-
-    function renderMessages() {
-      const box = document.getElementById("messages");
-      const chat = chats.find(c => c.id === currentChatId);
-
-      if (!chat || chat.messages.length === 0) {
-        box.innerHTML = `
-          <div class="welcome">
-            <h1>Assalam-o-Alaikum Hussain!</h1>
-            <p>Aapka apna 32B AI Assistant ready hai. Roman Urdu, English, Coding, Photo/Video analysis ya Live Web Research — kuch bhi poochein.</p>
-            <div class="chips">
-              <div class="chip" onclick="quickPrompt('Aaj ki taza tareen tech aur AI news kya hain?', true)">🌐 Live Tech Research</div>
-              <div class="chip" onclick="quickPrompt('Mujhe ek clean responsive login form ka HTML CSS code bana kar do', false)">💻 Coding Help</div>
-              <div class="chip" onclick="quickPrompt('Bhai aaj kuch acha sa business ya freelancing idea batao', false)">💡 Roman Urdu Chat</div>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      box.innerHTML = "";
-      chat.messages.forEach(m => {
-        const div = document.createElement("div");
-        div.className = "msg " + (m.role === "user" ? "user" : "ai");
-
-        let mediaHtml = "";
-        if (m.images && m.images.length > 0) {
-          mediaHtml = `<div class="media-grid">${m.images.map(src => `<img src="${src}" />`).join("")}</div>`;
-        }
-
-        if (m.role === "user") {
-          div.innerHTML = `<div class="bubble">${mediaHtml}${escapeHtml(m.content).replace(/\n/g, "<br>")}</div>`;
-        } else {
-          div.innerHTML = `
-            <div class="avatar">AI</div>
-            <div class="bubble">${formatMarkdownWithCopy(m.content)}</div>
-          `;
-        }
-        box.appendChild(div);
-      });
-
-      box.querySelectorAll(".copy-code-btn").forEach(btn => {
-        btn.onclick = () => {
-          const codeEl = btn.nextElementSibling;
-          navigator.clipboard.writeText(codeEl.innerText);
-          btn.textContent = "Copied!";
-          setTimeout(() => (btn.textContent = "Copy"), 1500);
-        };
-      });
-
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function handleKey(e) {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
-    }
-
-    async function sendMessage() {
-      const input = document.getElementById("promptInput");
-      const sendBtn = document.getElementById("sendBtn");
-      const text = input.value.trim();
-
-      if (!text && attachedFrames.length === 0) return;
-
-      if (!currentChatId) createNewChat();
-      const chat = chats.find(c => c.id === currentChatId);
-
-      if (chat.messages.length === 0) {
-        chat.title = (text || attachedMediaLabel).slice(0, 32);
-      }
-
-      const framesToSend = [...attachedFrames];
-      chat.messages.push({
-        role: "user",
-        content: text || "Is image/video ko dekho aur samjhao",
-        images: framesToSend
-      });
-
-      input.value = "";
-      input.style.height = "auto";
-      clearMedia();
-      saveChats();
-      renderMessages();
-
-      sendBtn.disabled = true;
-      const box = document.getElementById("messages");
-      const loadingDiv = document.createElement("div");
-      loadingDiv.className = "msg ai";
-      loadingDiv.innerHTML = `
-        <div class="avatar">AI</div>
-        <div class="bubble">
-          <div class="typing">
-            <div class="spinner"></div>
-            <span>${useWebSearch ? "Internet par research kar raha hoon..." : "Soch raha hoon..."}</span>
-          </div>
-        </div>
-      `;
-      box.appendChild(loadingDiv);
-      box.scrollTop = box.scrollHeight;
-
-      try {
-        let replyText = "";
-
-        if (framesToSend.length > 0) {
-          if (typeof puter === "undefined") {
-            throw new Error("Image/Video Vision ke liye is file ko Netlify par upload karein.");
-          }
-          const visionPrompt = (text || "Describe what is happening in this image/video in detail.") +
-            " (Reply naturally in Roman Urdu or the language the user used.)";
-          const resp = await puter.ai.chat(visionPrompt, framesToSend[0]);
-          replyText = typeof resp === "string" ? resp : resp?.message?.content || "Media analyze ho gaya.";
-        } else {
-          const historyPayload = chat.messages.slice(0, -1).map(m => ({
-            role: m.role,
-            content: m.content
-          }));
-          replyText = await callHuggingFaceAPI(text, JSON.stringify(historyPayload), useWebSearch);
-        }
-
-        loadingDiv.remove();
-        chat.messages.push({ role: "assistant", content: replyText });
-        saveChats();
-        renderMessages();
-      } catch (err) {
-        loadingDiv.innerHTML = `
-          <div class="avatar">AI</div>
-          <div class="bubble" style="color:#f87171;">
-            <strong>Error:</strong> ${escapeHtml(err.message)}
-          </div>
-        `;
-      } finally {
-        sendBtn.disabled = false;
-      }
-    }
+    });
 
     if (chats.length > 0) currentChatId = chats[0].id;
     renderSidebar();
