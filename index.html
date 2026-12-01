@@ -3,16 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hussain AI — Pro Assistant</title>
+  <title>Hussain AI — Pro</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script>
-    // Sirf http/https (Netlify/Localhost) par Puter Vision load karein taake file:/// par error na aaye
-    if (window.location.protocol.startsWith("http")) {
-      const s = document.createElement("script");
-      s.src = "https://js.puter.com/v2/";
-      document.head.appendChild(s);
-    }
-  </script>
   <style>
     :root {
       --bg-main: #0e1015;
@@ -26,19 +18,18 @@
       --border: #2c3242;
       --danger: #ef4444;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: var(--bg-main); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
 
     /* Sidebar */
     .sidebar {
-      width: 280px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; transition: transform 0.25s ease; z-index: 30; flex-shrink: 0;
+      width: 270px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; transition: transform 0.25s ease; z-index: 40; flex-shrink: 0;
     }
-    .sidebar-top { padding: 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .sidebar-top { padding: 14px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
     .new-chat-btn {
-      width: 100%; padding: 11px 14px; background: var(--accent); color: #fff; border: none;
-      border-radius: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px;
+      width: 100%; padding: 11px; background: var(--accent); color: #fff; border: none;
+      border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px;
     }
     .new-chat-btn:hover { background: var(--accent-hover); }
     .search-chats {
@@ -51,73 +42,50 @@
       justify-content: space-between; font-size: 13.5px; color: var(--text-muted);
     }
     .chat-item:hover, .chat-item.active { background: var(--bg-card); color: var(--text-main); }
-    .chat-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 195px; }
-    .del-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 14px; opacity: 0.7; }
-    .del-btn:hover { opacity: 1; }
+    .chat-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 185px; }
+    .del-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 14px; padding: 2px 6px; }
     .sidebar-footer {
-      padding: 12px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted);
+      padding: 12px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted);
       display: flex; justify-content: space-between; align-items: center;
     }
     .clear-all-btn {
       background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
     }
 
-    /* Main Workspace */
-    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; position: relative; min-width: 0; }
+    /* Main Area */
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; }
     .topbar {
-      padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg-main);
+      padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
     }
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
     .menu-btn { display: none; background: none; border: none; color: var(--text-main); font-size: 22px; cursor: pointer; }
     .model-badge {
-      background: var(--bg-card); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500;
+      background: var(--bg-card); padding: 6px 14px; border-radius: 20px; font-size: 13px;
       border: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
     }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
 
     /* Messages */
-    .messages { flex: 1; overflow-y: auto; padding: 24px 14%; display: flex; flex-direction: column; gap: 20px; }
-    .msg { display: flex; gap: 14px; max-width: 100%; line-height: 1.65; font-size: 15px; }
+    .messages { flex: 1; overflow-y: auto; padding: 22px 12%; display: flex; flex-direction: column; gap: 18px; }
+    .msg { display: flex; gap: 12px; line-height: 1.6; font-size: 15px; }
     .msg.user { justify-content: flex-end; }
     .avatar {
       width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
       font-weight: 700; font-size: 13px; flex-shrink: 0; background: var(--bg-card); border: 1px solid var(--border); color: #60a5fa;
     }
-    .bubble { padding: 14px 18px; border-radius: 16px; max-width: 84%; word-wrap: break-word; overflow-x: auto; }
+    .bubble { padding: 13px 16px; border-radius: 16px; max-width: 85%; word-wrap: break-word; overflow-x: auto; }
     .msg.user .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
     .msg.ai .bubble { background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
     .bubble p { margin-bottom: 10px; }
     .bubble p:last-child { margin-bottom: 0; }
-    .bubble ul, .bubble ol { margin-left: 20px; margin-bottom: 10px; }
-
-    .code-wrapper { position: relative; margin: 10px 0; }
-    .copy-code-btn {
-      position: absolute; top: 8px; right: 8px; background: #2d3343; color: #e5e7eb;
-      border: 1px solid #40485e; padding: 4px 9px; border-radius: 6px; font-size: 11.5px; cursor: pointer;
-    }
-    .copy-code-btn:hover { background: var(--accent); color: #fff; }
-    .bubble pre { background: #0a0c10; padding: 14px; padding-top: 34px; border-radius: 10px; overflow-x: auto; border: 1px solid #222634; }
+    .bubble pre { background: #0a0c10; padding: 12px; border-radius: 8px; overflow-x: auto; margin: 8px 0; border: 1px solid #222634; }
     .bubble code { font-family: Consolas, monospace; font-size: 13.5px; }
 
-    .media-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-    .media-grid img { max-width: 220px; max-height: 220px; border-radius: 10px; object-fit: cover; }
-
-    .welcome { text-align: center; margin: auto; max-width: 560px; color: var(--text-muted); }
-    .welcome h1 { color: var(--text-main); font-size: 28px; margin-bottom: 10px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
-    .chip {
-      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main);
-      padding: 9px 14px; border-radius: 12px; font-size: 13px; cursor: pointer;
-    }
-    .chip:hover { border-color: var(--accent); }
+    .welcome { text-align: center; margin: auto; max-width: 520px; color: var(--text-muted); }
+    .welcome h1 { color: var(--text-main); font-size: 26px; margin-bottom: 8px; }
 
     /* Input Area */
-    .input-wrap { padding: 12px 14% 20px; background: var(--bg-main); }
-    .preview-box {
-      display: none; align-items: center; gap: 10px; background: var(--bg-card); padding: 8px 12px;
-      border-radius: 10px; margin-bottom: 10px; width: fit-content; border: 1px solid var(--border);
-    }
-    .preview-box img { height: 46px; width: 46px; object-fit: cover; border-radius: 6px; }
+    .input-wrap { padding: 12px 12% 18px; background: var(--bg-main); }
     .input-box {
       background: var(--bg-input); border: 1px solid var(--border); border-radius: 16px;
       padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
@@ -126,13 +94,12 @@
       width: 100%; background: transparent; border: none; color: var(--text-main);
       font-size: 15px; resize: none; outline: none; max-height: 150px; line-height: 1.5;
     }
-    .input-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .left-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .input-actions { display: flex; align-items: center; justify-content: space-between; }
     .tool-btn {
       background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted);
-      padding: 7px 12px; border-radius: 9px; font-size: 12.5px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 9px; font-size: 12.5px; cursor: pointer;
     }
-    .tool-btn.active { background: rgba(59, 130, 246, 0.18); border-color: var(--accent); color: #60a5fa; font-weight: 600; }
+    .tool-btn.active { background: rgba(59, 130, 246, 0.2); border-color: var(--accent); color: #60a5fa; font-weight: 600; }
     .send-btn {
       background: var(--accent); color: #fff; border: none; padding: 8px 18px;
       border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px;
@@ -160,11 +127,11 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
       <button type="button" class="new-chat-btn" id="newChatBtn">+ New Chat</button>
-      <input type="text" class="search-chats" id="searchChats" placeholder="🔍 Purani chats dhoondein..." />
+      <input type="text" class="search-chats" id="searchChats" placeholder="🔍 Search chats..." />
     </div>
     <div class="chat-list" id="chatList"></div>
     <div class="sidebar-footer">
-      <span>Qwen2.5-32B Unfiltered</span>
+      <span>Qwen2.5-32B Pro</span>
       <button type="button" class="clear-all-btn" id="clearAllBtn">Clear All</button>
     </div>
   </aside>
@@ -175,7 +142,7 @@
         <button type="button" class="menu-btn" id="menuBtn">☰</button>
         <div class="model-badge">
           <span class="status-dot"></span>
-          Hussain AI Pro (32B + Live Research + Vision)
+          Hussain AI Pro (32B + Web Research)
         </div>
       </div>
     </div>
@@ -183,22 +150,10 @@
     <div class="messages" id="messages"></div>
 
     <div class="input-wrap">
-      <div class="preview-box" id="previewBox">
-        <img id="previewImg" src="" alt="preview" />
-        <span id="previewName" style="font-size:12.5px; color:#d1d5db;"></span>
-        <button type="button" id="clearMediaBtn" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:15px;">✕</button>
-      </div>
-
       <div class="input-box">
-        <textarea id="promptInput" rows="1" placeholder="Roman Urdu, Urdu ya English mein kuch bhi likhein..."></textarea>
+        <textarea id="promptInput" rows="1" placeholder="Kuch bhi likhein aur Send dabayein..."></textarea>
         <div class="input-actions">
-          <div class="left-tools">
-            <label class="tool-btn" style="cursor:pointer;">
-              📎 Image / Video
-              <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
-            </label>
-            <button type="button" class="tool-btn" id="searchToggle">🌐 Web Research: OFF</button>
-          </div>
+          <button type="button" class="tool-btn" id="searchToggle">🌐 Web Research: OFF</button>
           <button type="button" class="send-btn" id="sendBtn">Send ➤</button>
         </div>
       </div>
@@ -210,68 +165,13 @@
     let chats = JSON.parse(localStorage.getItem("hussain_ai_pro_chats") || "[]");
     let currentChatId = null;
     let useWebSearch = false;
-    let attachedFrames = [];
-    let attachedMediaLabel = "";
-
-    // Gradio 4 & Gradio 5 dono endpoints ko auto-try karne wala function
-    async function callHuggingFaceAPI(message, historyJson, useSearch) {
-      const endpoints = [
-        `${SPACE_URL}/gradio_api/call/chat_api`,
-        `${SPACE_URL}/call/chat_api`
-      ];
-
-      let lastErr = "Server unreachable";
-
-      for (const base of endpoints) {
-        try {
-          const postResp = await fetch(base, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ data: [message, historyJson, useSearch] })
-          });
-
-          if (!postResp.ok) {
-            lastErr = `HTTP ${postResp.status} on ${base}`;
-            continue;
-          }
-
-          const { event_id } = await postResp.json();
-          const resultResp = await fetch(`${base}/${event_id}`);
-          const rawText = await resultResp.text();
-
-          const lines = rawText.split("\n");
-          for (let i = 0; i < lines.length; i++) {
-            if (lines[i].startsWith("event: error")) {
-              throw new Error("Hugging Face GPU error ya sleep wake-up delay. 15 sec baad dubara Send dabayein.");
-            }
-            if (lines[i].startsWith("data: ")) {
-              const parsed = JSON.parse(lines[i].slice(6));
-              if (Array.isArray(parsed) && parsed[0] !== undefined) {
-                return parsed[0];
-              }
-            }
-          }
-        } catch (err) {
-          lastErr = err.message;
-        }
-      }
-      throw new Error(lastErr);
-    }
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
     }
 
     function saveChats() {
-      try {
-        localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(chats));
-      } catch (e) {
-        const trimmed = chats.map(c => ({
-          ...c,
-          messages: c.messages.map(m => ({ role: m.role, content: m.content }))
-        }));
-        localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(trimmed));
-      }
+      localStorage.setItem("hussain_ai_pro_chats", JSON.stringify(chats));
       renderSidebar();
     }
 
@@ -316,25 +216,6 @@
         });
     }
 
-    function formatMarkdownWithCopy(mdText) {
-      if (typeof marked === "undefined") return escapeHtml(mdText).replace(/\n/g, "<br>");
-      const rawHtml = marked.parse(mdText);
-      const temp = document.createElement("div");
-      temp.innerHTML = rawHtml;
-      temp.querySelectorAll("pre").forEach(pre => {
-        const wrapper = document.createElement("div");
-        wrapper.className = "code-wrapper";
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "copy-code-btn";
-        btn.textContent = "Copy";
-        pre.parentNode.insertBefore(wrapper, pre);
-        wrapper.appendChild(btn);
-        wrapper.appendChild(pre);
-      });
-      return temp.innerHTML;
-    }
-
     function renderMessages() {
       const box = document.getElementById("messages");
       const chat = chats.find(c => c.id === currentChatId);
@@ -343,21 +224,9 @@
         box.innerHTML = `
           <div class="welcome">
             <h1>Assalam-o-Alaikum Hussain!</h1>
-            <p>Aapka apna Unfiltered 32B AI Assistant ready hai. Roman Urdu, English, Coding, Photo/Video analysis ya Live Web Research — kuch bhi poochein.</p>
-            <div class="chips">
-              <div class="chip" data-prompt="Aaj ki taza tareen tech aur AI news kya hain?" data-search="true">🌐 Live Tech Research</div>
-              <div class="chip" data-prompt="Mujhe ek clean responsive login form ka HTML CSS code bana kar do" data-search="false">💻 Coding Help</div>
-              <div class="chip" data-prompt="Bhai aaj kuch acha sa freelancing idea batao" data-search="false">💡 Roman Urdu Chat</div>
-            </div>
+            <p>Aapka 32B AI Assistant ready hai. Neeche kuch bhi likh kar Send dabayein.</p>
           </div>
         `;
-        box.querySelectorAll(".chip").forEach(chip => {
-          chip.onclick = () => {
-            if (chip.dataset.search === "true" && !useWebSearch) toggleSearch();
-            document.getElementById("promptInput").value = chip.dataset.prompt;
-            sendMessage();
-          };
-        });
         return;
       }
 
@@ -365,47 +234,59 @@
       chat.messages.forEach(m => {
         const div = document.createElement("div");
         div.className = "msg " + (m.role === "user" ? "user" : "ai");
-
-        let mediaHtml = "";
-        if (m.images && m.images.length > 0) {
-          mediaHtml = `<div class="media-grid">${m.images.map(src => `<img src="${src}" />`).join("")}</div>`;
-        }
-
         if (m.role === "user") {
-          div.innerHTML = `<div class="bubble">${mediaHtml}${escapeHtml(m.content).replace(/\n/g, "<br>")}</div>`;
+          div.innerHTML = `<div class="bubble">${escapeHtml(m.content).replace(/\n/g, "<br>")}</div>`;
         } else {
-          div.innerHTML = `
-            <div class="avatar">AI</div>
-            <div class="bubble">${formatMarkdownWithCopy(m.content)}</div>
-          `;
+          const html = typeof marked !== "undefined" ? marked.parse(m.content) : escapeHtml(m.content).replace(/\n/g, "<br>");
+          div.innerHTML = `<div class="avatar">AI</div><div class="bubble">${html}</div>`;
         }
         box.appendChild(div);
       });
-
-      box.querySelectorAll(".copy-code-btn").forEach(btn => {
-        btn.onclick = () => {
-          const codeEl = btn.nextElementSibling;
-          navigator.clipboard.writeText(codeEl.innerText);
-          btn.textContent = "Copied!";
-          setTimeout(() => (btn.textContent = "Copy"), 1500);
-        };
-      });
-
       box.scrollTop = box.scrollHeight;
     }
 
-    function toggleSearch() {
-      useWebSearch = !useWebSearch;
-      const btn = document.getElementById("searchToggle");
-      btn.textContent = useWebSearch ? "🌐 Web Research: ON" : "🌐 Web Research: OFF";
-      btn.classList.toggle("active", useWebSearch);
-    }
+    async function callHuggingFaceAPI(message, historyJson, useSearch) {
+      const endpoints = [
+        `${SPACE_URL}/gradio_api/call/chat_api`,
+        `${SPACE_URL}/call/chat_api`
+      ];
 
-    function clearMedia() {
-      attachedFrames = [];
-      attachedMediaLabel = "";
-      document.getElementById("mediaInput").value = "";
-      document.getElementById("previewBox").style.display = "none";
+      let lastErr = "Hugging Face Space se connection nahi ban saka.";
+
+      for (const base of endpoints) {
+        try {
+          const postResp = await fetch(base, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data: [message, historyJson, useSearch] })
+          });
+
+          if (!postResp.ok) {
+            lastErr = `HTTP ${postResp.status}`;
+            continue;
+          }
+
+          const { event_id } = await postResp.json();
+          const resultResp = await fetch(`${base}/${event_id}`);
+          const rawText = await resultResp.text();
+
+          const lines = rawText.split("\n");
+          for (let i = 0; i < lines.length; i++) {
+            if (lines[i].startsWith("event: error")) {
+              throw new Error("Hugging Face GPU sleep wake-up ya error. 15 second baad dubara Send dabayein.");
+            }
+            if (lines[i].startsWith("data: ")) {
+              const parsed = JSON.parse(lines[i].slice(6));
+              if (Array.isArray(parsed) && parsed[0] !== undefined) {
+                return parsed[0];
+              }
+            }
+          }
+        } catch (err) {
+          lastErr = err.message;
+        }
+      }
+      throw new Error(lastErr);
     }
 
     async function sendMessage() {
@@ -413,25 +294,18 @@
       const sendBtn = document.getElementById("sendBtn");
       const text = input.value.trim();
 
-      if (!text && attachedFrames.length === 0) return;
+      if (!text) return;
 
       if (!currentChatId) createNewChat();
       const chat = chats.find(c => c.id === currentChatId);
 
       if (chat.messages.length === 0) {
-        chat.title = (text || attachedMediaLabel).slice(0, 32);
+        chat.title = text.slice(0, 32);
       }
 
-      const framesToSend = [...attachedFrames];
-      chat.messages.push({
-        role: "user",
-        content: text || "Is image/video ko dekho aur samjhao",
-        images: framesToSend
-      });
-
+      chat.messages.push({ role: "user", content: text });
       input.value = "";
       input.style.height = "auto";
-      clearMedia();
       saveChats();
       renderMessages();
 
@@ -444,7 +318,7 @@
         <div class="bubble">
           <div class="typing">
             <div class="spinner"></div>
-            <span>${useWebSearch ? "Internet par live research kar raha hoon..." : "Soch raha hoon..."}</span>
+            <span>${useWebSearch ? "Web research kar raha hoon..." : "Soch raha hoon..."}</span>
           </div>
         </div>
       `;
@@ -452,24 +326,8 @@
       box.scrollTop = box.scrollHeight;
 
       try {
-        let replyText = "";
-
-        if (framesToSend.length > 0) {
-          if (typeof puter === "undefined") {
-            throw new Error("Image/Video Vision ke liye is file ko Netlify par kholein.");
-          }
-          const visionPrompt = (text || "Describe what is happening in this image/video in detail.") +
-            " (Reply naturally in Roman Urdu or the language the user used.)";
-          const resp = await puter.ai.chat(visionPrompt, framesToSend[0]);
-          replyText = typeof resp === "string" ? resp : resp?.message?.content || "Media analyze ho gaya.";
-        } else {
-          const historyPayload = chat.messages.slice(0, -1).map(m => ({
-            role: m.role,
-            content: m.content
-          }));
-          replyText = await callHuggingFaceAPI(text, JSON.stringify(historyPayload), useWebSearch);
-        }
-
+        const historyPayload = chat.messages.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
+        const replyText = await callHuggingFaceAPI(text, JSON.stringify(historyPayload), useWebSearch);
         loadingDiv.remove();
         chat.messages.push({ role: "assistant", content: replyText });
         saveChats();
@@ -477,88 +335,42 @@
       } catch (err) {
         loadingDiv.innerHTML = `
           <div class="avatar">AI</div>
-          <div class="bubble" style="color:#f87171;">
-            <strong>Error:</strong> ${escapeHtml(err.message)}
-          </div>
+          <div class="bubble" style="color:#f87171;"><strong>Error:</strong> ${escapeHtml(err.message)}</div>
         `;
       } finally {
         sendBtn.disabled = false;
       }
     }
 
-    // Event Listeners (Directly bound so nothing can block clicks)
-    document.getElementById("sendBtn").addEventListener("click", sendMessage);
-    document.getElementById("newChatBtn").addEventListener("click", createNewChat);
-    document.getElementById("searchToggle").addEventListener("click", toggleSearch);
-    document.getElementById("clearMediaBtn").addEventListener("click", clearMedia);
-    document.getElementById("menuBtn").addEventListener("click", () => {
-      document.getElementById("sidebar").classList.toggle("open");
-    });
-    document.getElementById("searchChats").addEventListener("input", renderSidebar);
-    document.getElementById("clearAllBtn").addEventListener("click", () => {
-      if (!confirm("Saari purani chats delete kar dein?")) return;
+    document.getElementById("sendBtn").onclick = sendMessage;
+    document.getElementById("newChatBtn").onclick = createNewChat;
+    document.getElementById("menuBtn").onclick = () => document.getElementById("sidebar").classList.toggle("open");
+    document.getElementById("searchChats").oninput = renderSidebar;
+    document.getElementById("searchToggle").onclick = () => {
+      useWebSearch = !useWebSearch;
+      const btn = document.getElementById("searchToggle");
+      btn.textContent = useWebSearch ? "🌐 Web Research: ON" : "🌐 Web Research: OFF";
+      btn.classList.toggle("active", useWebSearch);
+    };
+    document.getElementById("clearAllBtn").onclick = () => {
+      if (!confirm("Saari chats delete karein?")) return;
       chats = [];
       currentChatId = null;
       saveChats();
       renderMessages();
-    });
+    };
 
     const promptInput = document.getElementById("promptInput");
-    promptInput.addEventListener("input", () => {
+    promptInput.oninput = () => {
       promptInput.style.height = "auto";
       promptInput.style.height = Math.min(promptInput.scrollHeight, 150) + "px";
-    });
-    promptInput.addEventListener("keydown", (e) => {
+    };
+    promptInput.onkeydown = (e) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         sendMessage();
       }
-    });
-
-    document.getElementById("mediaInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      attachedMediaLabel = file.name;
-      attachedFrames = [];
-
-      if (file.type.startsWith("image/")) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          attachedFrames = [reader.result];
-          document.getElementById("previewImg").src = reader.result;
-          document.getElementById("previewName").textContent = file.name;
-          document.getElementById("previewBox").style.display = "flex";
-        };
-        reader.readAsDataURL(file);
-      } else if (file.type.startsWith("video/")) {
-        const video = document.createElement("video");
-        video.src = URL.createObjectURL(file);
-        video.muted = true;
-        video.onloadedmetadata = async () => {
-          const duration = video.duration || 3;
-          const timePoints = [duration * 0.15, duration * 0.5, duration * 0.85];
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-
-          for (const t of timePoints) {
-            await new Promise((resolve) => {
-              video.currentTime = Math.min(t, duration - 0.1);
-              video.onseeked = () => {
-                canvas.width = Math.min(video.videoWidth, 640);
-                canvas.height = Math.round((canvas.width / video.videoWidth) * video.videoHeight);
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                attachedFrames.push(canvas.toDataURL("image/jpeg", 0.75));
-                resolve();
-              };
-            });
-          }
-
-          document.getElementById("previewImg").src = attachedFrames[0];
-          document.getElementById("previewName").textContent = `🎬 ${file.name} (3 frames)`;
-          document.getElementById("previewBox").style.display = "flex";
-        };
-      }
-    });
+    };
 
     if (chats.length > 0) currentChatId = chats[0].id;
     renderSidebar();
